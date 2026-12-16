@@ -1,0 +1,38 @@
+{
+  "ui": [
+    "/assets/stickers/ui/01_settings_gear.png",
+    "/assets/stickers/ui/02_admin_lock.png",
+    "/assets/stickers/ui/03_live_signal.png",
+    "/assets/stickers/ui/04_queue_ticket.png",
+    "/assets/stickers/ui/05_mens_cafe.png",
+    "/assets/stickers/ui/06_womens_courtyard.png",
+    "/assets/stickers/ui/07_quality_3d.png",
+    "/assets/stickers/ui/08_ambient_sound.png",
+    "/assets/stickers/ui/09_media_upload.png",
+    "/assets/stickers/ui/10_story_book.png"
+  ],
+  "chat": [
+    "/assets/stickers/chat/11_text_chat.png",
+    "/assets/stickers/chat/12_voice_mic.png",
+    "/assets/stickers/chat/13_encrypted_shield.png",
+    "/assets/stickers/chat/14_mention_at.png",
+    "/assets/stickers/chat/15_emoji_laugh.png",
+    "/assets/stickers/chat/16_emoji_clap.png",
+    "/assets/stickers/chat/17_emoji_tea_love.png",
+    "/assets/stickers/chat/18_emoji_wow.png",
+    "/assets/stickers/chat/19_emoji_shush.png",
+    "/assets/stickers/chat/20_emoji_tea_cup.png"
+  ],
+  "interactive": [
+    "/assets/stickers/interactive/21_gift_box.png",
+    "/assets/stickers/interactive/22_bakhoor_incense.png",
+    "/assets/stickers/interactive/23_fountain.png",
+    "/assets/stickers/interactive/24_starry_sky.png",
+    "/assets/stickers/interactive/25_pigeon_letter.png",
+    "/assets/stickers/interactive/26_aradah_drum.png",
+    "/assets/stickers/interactive/27_qanun_music.png",
+    "/assets/stickers/interactive/28_mansaf_feast.png",
+    "/assets/stickers/interactive/29_exit_door.png",
+    "/assets/stickers/interactive/30_leaderboard_crown.png"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "مقهى الحكواتي 1920 — Hakawati Cafe",
+  "short_name": "الحكواتي 1920",
+  "description": "مقهى الحكواتي التفاعلي ثلاثي الأبعاد لبث TikTok LIVE",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#130d08",
+  "theme_color": "#d4a353",
+  "icons": [
+    {
+      "src": "/assets/stickers/ui/10_story_book.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
