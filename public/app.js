@@ -21,7 +21,13 @@
   let giftsCatalog = [];
   let gameState = null;
 
-  const $ = (id) => document.getElementById(id);
+  // عنصر مفقود لا يوقف التطبيق: نعيد عنصراً معزولاً بدلاً من null
+  const $ = (id) => document.getElementById(id) || document.createElement('div');
+  function safe(name, fn) {
+    try { return fn(); } catch (err) { if (window.console) console.warn(name, err && err.message); return undefined; }
+  }
+  function openOverlay(id) { $(id).classList.add('open'); }
+  function closeOverlay(id) { $(id).classList.remove('open'); }
 
   function escapeHtml(v) {
     return String(v == null ? '' : v)
@@ -77,7 +83,15 @@
     return null;
   }
 
-  const stage = new window.Cafe3DStage(canvas, { resolveAvatar });
+  const noop = () => {};
+  let stage = safe('stage', () => new window.Cafe3DStage(canvas, { resolveAvatar }));
+  if (!stage) {
+    stage = {
+      updateState: noop, setWing: noop, bumpAvatars: noop, applyQuality: noop, zoomIn: noop, zoomOut: noop,
+      resetCamera: noop, clearPhotoEnvironment: noop,
+      setPhotoEnvironment: () => Promise.reject(new Error('العرض ثلاثي الأبعاد غير متاح'))
+    };
+  }
   window.hakawatiStage = stage; // للفحص والتشخيص فقط
   const socket = typeof window.io === 'function' ? window.io() : null;
 
@@ -111,13 +125,16 @@
   }
 
   async function fetchInitial() {
-    const [gRes, sRes] = await Promise.all([fetch('/api/gifts'), fetch('/api/state')]);
-    const gJson = await gRes.json();
-    const sJson = await sRes.json();
-    giftsCatalog = gJson.gifts || [];
-    renderGifts();
-    if (sJson.state) applyState(sJson.state);
-    if (sJson.live) applyLiveStatus(sJson.live);
+    try {
+      const gJson = await (await fetch('/api/gifts')).json();
+      giftsCatalog = gJson.gifts || [];
+      renderGifts();
+    } catch (_) { /* سيُعاد التحميل عند فتح الدرج */ }
+    try {
+      const sJson = await (await fetch('/api/state')).json();
+      if (sJson.state) applyState(sJson.state);
+      if (sJson.live) applyLiveStatus(sJson.live);
+    } catch (_) { /* تجاهل */ }
   }
 
   function applyLiveStatus(live) {
@@ -132,6 +149,7 @@
     const wingObj = st[currentWing];
     const totalWait = (st.men?.waitingCount || 0) + (st.women?.waitingCount || 0);
 
+    setTxt($('countBadge'), String(st.men.active.length + st.women.active.length));
     setTxt(queueBadge, `النشطون: ${wingObj.active.length}/25 | الانتظار: ${totalWait}/75`);
     setTxt(storyBadge, `الحكاية #${st.storyCount} | الانسحاب: ${st.withdrawalsUsedThisStory}/${st.maxWithdrawalsPerStory}`);
     upgradeBadge.textContent = `تطوير: ${st.upgradePercent}%`;
@@ -139,8 +157,8 @@
     setTxt(hakawatiBadge, `الحكواتي: ${st.selectedHakawati}`);
     envSelect.value = st.environment?.id || 'damascus';
 
-    setTxt($('wingMenBtn'), `مقهى الرجال (${st.men.active.length}/25)`);
-    setTxt($('wingWomenBtn'), `أرض الديار للنساء (${st.women.active.length}/25)`);
+    setTxt($('wingMenBtn'), `الرجال (${st.men.active.length})`);
+    setTxt($('wingWomenBtn'), `النساء (${st.women.active.length})`);
 
     if (currentWing === 'men') {
       drinksSummary.textContent = `المشروبات: ${st.drinks.join(' · ')} | البيئة: ${st.environment?.name}`;
@@ -171,6 +189,41 @@
       })
       .join('');
     bindImgFallback(feedList);
+    safe('seats', renderSeats);
+  }
+
+  // ===== شاشة المقاعد: ثلاثة مستويات دائرية، مع فصل تام بين القسمين =====
+  function circle(cls, tag, name, iconSrc) {
+    const inner = iconSrc ? `<img src="${iconSrc}" alt="" />` : '+';
+    return `<div class="circle ${cls}"><div class="disc">${inner}</div><div class="tag">${escapeHtml(tag)}</div><div class="nm">${escapeHtml(name)}</div></div>`;
+  }
+  function renderSeats() {
+    if (!gameState) return;
+    const st = gameState;
+    const men = currentWing === 'men';
+    const icon = men ? '/assets/stickers/ui/05_mens_cafe.png' : '/assets/stickers/ui/06_womens_courtyard.png';
+    const active = st[currentWing].active || [];
+    $('seatsTitle').lastChild.textContent = men ? 'المقاعد والأدوار: مقهى الرجال' : 'المقاعد والأدوار: أرض الديار للنساء';
+    $('seatsCount').textContent = `${active.length} / 25`;
+    $('seatsLeft').textContent = `${25 - active.length} مقعداً متاحاً`;
+    let html = '<div class="tier lead">';
+    html += circle('', men ? 'صاحب المقهى' : 'صاحبة الديار', men ? 'العم أمين' : 'أم سليم', '/assets/stickers/interactive/30_leaderboard_crown.png');
+    html += circle('', 'الحكواتي', st.selectedHakawati || 'متاح', '/assets/stickers/interactive/27_qanun_music.png');
+    html += '</div><div class="tier mid">';
+    const workers = men ? (st.workers || []).slice(0, 4) : [];
+    for (let i = 0; i < 4; i += 1) {
+      html += workers[i]
+        ? circle('', 'نادل', workers[i], icon)
+        : circle('empty', men ? 'نادل' : 'مضيفة', 'متاح');
+    }
+    html += '</div><div class="tier">';
+    for (let i = 0; i < 25; i += 1) {
+      html += active[i]
+        ? circle('', `مقعد ${i + 1}`, active[i].username, icon)
+        : circle('empty', `مقعد ${i + 1}`, 'متاح');
+    }
+    html += '</div>';
+    $('seatsBody').innerHTML = html;
   }
 
   function renderGifts() {
@@ -276,7 +329,7 @@
   });
 
   // ===== الوسائط المحلية (صور / GIF / فيديو) عبر Object URL دون أي رفع =====
-  const mediaModal = $('mediaModal');
+  const mediaModal = $('chatPanel');
   const mediaFileInput = $('mediaFileInput');
   const mediaPreview = $('mediaPreview');
   const videoControls = $('videoControls');
@@ -420,8 +473,7 @@
     stage.clearPhotoEnvironment();
     $('mediaEnvStatus').textContent = 'أُزيلت البيئة 3D';
   });
-  $('mediaOpenBtn').addEventListener('click', () => mediaModal.classList.add('open'));
-  $('mediaCloseBtn').addEventListener('click', () => mediaModal.classList.remove('open'));
+  $('mediaOpenBtn').addEventListener('click', () => openOverlay('chatPanel'));
 
   // ===== الدردشة والتفاعلات =====
   const chatText = $('chatText');
@@ -491,10 +543,12 @@
   $('camResetBtn').addEventListener('click', () => stage.resetCamera());
 
   // ===== مكتبة أصوات الخلفية (Web Audio) =====
-  const ambience = new window.HakawatiAmbience.Ambience();
-  const soundModal = $('soundModal');
-  $('soundOpenBtn').addEventListener('click', () => soundModal.classList.add('open'));
-  $('soundCloseBtn').addEventListener('click', () => soundModal.classList.remove('open'));
+  const ambience = safe('ambience', () => new window.HakawatiAmbience.Ambience())
+    || { play: () => false, stop: noop, setVolume: noop, setLoop: noop };
+  $('soundOpenBtn').addEventListener('click', () => {
+    openOverlay('chatPanel');
+    safe('scroll', () => $('soundSection').scrollIntoView({ block: 'center' }));
+  });
   $('soundPlayBtn').addEventListener('click', () => {
     ambience.setVolume($('soundVolume').value);
     ambience.setLoop($('soundLoop').checked);
@@ -509,13 +563,88 @@
   $('soundLoop').addEventListener('change', (e) => ambience.setLoop(e.target.checked));
 
   // ===== تصميم شخصيتي =====
-  window.HakawatiAvatar.initDesigner({
+  safe('designer', () => window.HakawatiAvatar.initDesigner({
     getUsername: () => $('chatUser').value.trim(),
     getWing: () => currentWing,
     onSaved: (name, cfg) => {
       avatarCache.set(normName(name), cfg);
       stage.bumpAvatars();
     }
+  }));
+
+  // أزرار الألوان والبطاقات تعكس القوائم المخفية (المصدر الوحيد للحقيقة)
+  function buildSwatches(selId, boxId) {
+    const sel = $(selId);
+    const box = $(boxId);
+    function paint() {
+      box.innerHTML = '';
+      Array.from(sel.options).forEach((o) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `sw${o.value === sel.value ? ' on' : ''}`;
+        b.style.background = o.value;
+        b.setAttribute('aria-label', o.textContent);
+        b.addEventListener('click', () => {
+          sel.value = o.value;
+          sel.dispatchEvent(new Event('change'));
+        });
+        box.appendChild(b);
+      });
+    }
+    return paint;
+  }
+  function buildCards() {
+    const sel = $('avOutfit');
+    const box = $('outfitCards');
+    box.innerHTML = '';
+    Array.from(sel.options).forEach((o) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `card${o.value === sel.value ? ' on' : ''}`;
+      b.textContent = o.textContent;
+      b.addEventListener('click', () => {
+        sel.value = o.value;
+        sel.dispatchEvent(new Event('change'));
+      });
+      box.appendChild(b);
+    });
+  }
+  const paintSkin = buildSwatches('avSkin', 'skinSwatches');
+  const paintColor = buildSwatches('avOutfitColor', 'outfitSwatches');
+  document.addEventListener('avatar:synced', () => { paintSkin(); paintColor(); buildCards(); });
+  document.querySelectorAll('.av-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.av-tab').forEach((t) => t.classList.remove('active'));
+      document.querySelectorAll('.av-pane').forEach((p) => p.classList.remove('active'));
+      tab.classList.add('active');
+      $(tab.getAttribute('data-pane')).classList.add('active');
+    });
+  });
+
+  // ===== اللوحات المطوية: لا تفتح إلا بالضغط وتُغلق بزر واضح =====
+  function toggleDrawer(open) {
+    const d = $('giftsDrawer');
+    d.classList.toggle('open', open);
+    d.setAttribute('aria-hidden', open ? 'false' : 'true');
+    if (open && !giftsCatalog.length) fetchInitial();
+  }
+  $('giftsToggle').addEventListener('click', () => toggleDrawer(!$('giftsDrawer').classList.contains('open')));
+  $('giftsCloseBtn').addEventListener('click', () => toggleDrawer(false));
+  $('chatToggle').addEventListener('click', () => openOverlay('chatPanel'));
+  $('chatCloseBtn').addEventListener('click', () => closeOverlay('chatPanel'));
+  $('seatsOpenBtn').addEventListener('click', () => { renderSeats(); openOverlay('seatsModal'); });
+  $('seatsCloseBtn').addEventListener('click', () => closeOverlay('seatsModal'));
+  $('seatConfirmBtn').addEventListener('click', () => closeOverlay('seatsModal'));
+  $('settingsOpenBtn').addEventListener('click', () => openOverlay('settingsModal'));
+  $('settingsCloseBtn').addEventListener('click', () => closeOverlay('settingsModal'));
+  $('seatJoinBtn').addEventListener('click', async () => {
+    const username = $('chatUser').value.trim();
+    if (!username) { closeOverlay('seatsModal'); openOverlay('chatPanel'); $('chatUser').focus(); return; }
+    await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, comment: 'السلام عليكم', wing: currentWing })
+    }).catch(() => {});
   });
 
   // ===== الإدارة والمصادقة =====
