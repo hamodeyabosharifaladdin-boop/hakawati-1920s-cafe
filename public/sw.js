@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hakawati-1920-v3';
+const CACHE_NAME = 'hakawati-1920-v4';
 const ASSETS = [
   '/', '/index.html', '/styles.css', '/app.js', '/cafe3d.js', '/avatar.js', '/ambience.js', '/manifest.json',
   '/assets/stickers/stickers-index.json'
