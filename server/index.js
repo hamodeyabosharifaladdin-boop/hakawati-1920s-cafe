@@ -10,6 +10,7 @@ const { Server } = require('socket.io');
 const { GIFTS } = require('./gifts');
 const { CafeGameEngine } = require('./state');
 const { TikTokLiveBridge } = require('./live');
+const { AvatarStore, normalizeName } = require('./avatars');
 
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_PASSWORD = String(process.env.ADMIN_PASSWORD || '').trim();
@@ -58,7 +59,7 @@ function createApp() {
     cors: { origin: false }
   });
 
-  app.use(express.json({ limit: '512kb' }));
+  app.use(express.json({ limit: '32kb' }));
 
   // رؤوس حماية أساسية
   app.use((req, res, next) => {
@@ -79,6 +80,17 @@ function createApp() {
     io,
     dataDir: process.env.DATA_DIR || path.join(__dirname, '..', 'data')
   });
+
+  const avatars = new AvatarStore(process.env.DATA_DIR || path.join(__dirname, '..', 'data'));
+  const avatarHits = new Map();
+  function avatarRateLimited(req) {
+    const ip = String(req.socket?.remoteAddress || 'x');
+    const now = Date.now();
+    const recent = (avatarHits.get(ip) || []).filter((t) => now - t < 60000);
+    recent.push(now);
+    avatarHits.set(ip, recent);
+    return recent.length > 30;
+  }
 
   function requireAdmin(req, res, next) {
     // دون ADMIN_PASSWORD: الإدارة متاحة للجهاز المحلي فقط (تطوير)، ومغلقة على أي استضافة عامة.
@@ -175,6 +187,22 @@ function createApp() {
     io.emit('gift:received', result);
     io.emit('state:update', engine.getSnapshot());
     res.json({ ok: true, result, state: engine.getSnapshot() });
+  });
+
+  // تصاميم الشخصيات: محفوظة بشكل دائم في DATA_DIR/avatars.json وتظهر تلقائياً في كل بث
+  app.get('/api/avatar/:username', (req, res) => {
+    const username = normalizeName(req.params.username);
+    if (!username) return res.status(400).json({ ok: false, error: 'invalid_username' });
+    return res.json({ ok: true, username, avatar: avatars.get(username) });
+  });
+
+  app.post('/api/avatar', (req, res) => {
+    if (avatarRateLimited(req)) return res.status(429).json({ ok: false, error: 'too_many_requests' });
+    const username = normalizeName(req.body?.username);
+    if (!username) return res.status(400).json({ ok: false, error: 'invalid_username' });
+    const saved = avatars.set(username, req.body?.avatar);
+    if (!saved) return res.status(507).json({ ok: false, error: 'storage_full' });
+    return res.json({ ok: true, username, avatar: saved });
   });
 
   app.post('/api/chat', (req, res) => {
