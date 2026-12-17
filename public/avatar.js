@@ -166,6 +166,7 @@
     let camera = null;
     let current = null;
     let figure = null;
+    let failed = false;
 
     function swatchOptions(sel, colors) {
       sel.innerHTML = '';
@@ -222,9 +223,11 @@
     }
 
     function ensurePreview() {
-      if (renderer || !global.THREE) return;
+      if (renderer || failed || !global.THREE) return;
       const THREE = global.THREE;
-      renderer = new THREE.WebGLRenderer({ canvas: el.avPreview, antialias: false, alpha: true });
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas: el.avPreview, antialias: false, alpha: true });
+      } catch (_) { renderer = null; failed = true; return; }
       renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, 1.25));
       renderer.setSize(220, 260, false);
       scene = new THREE.Scene();
@@ -249,6 +252,7 @@
 
     function refresh() {
       current = readForm();
+      try { document.dispatchEvent(new Event('avatar:synced')); } catch (_) { /* تجاهل */ }
       renderPreview();
     }
 
