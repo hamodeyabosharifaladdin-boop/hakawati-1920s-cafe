@@ -53,7 +53,32 @@
   }
 
   const canvas = $('cafeCanvas');
-  const stage = new window.Cafe3DStage(canvas);
+  // ذاكرة تصاميم الشخصيات: تصميم الجهاز أولاً ثم المحفوظ على الخادم
+  const avatarCache = new Map();
+  function normName(n) { return String(n || '').trim().toLowerCase().replace(/^@/, '').slice(0, 30); }
+  function resolveAvatar(username) {
+    const key = normName(username);
+    if (!key) return null;
+    try {
+      const local = localStorage.getItem(window.HakawatiAvatar.LS_PREFIX + key);
+      if (local) return JSON.parse(local);
+    } catch (_) { /* تجاهل */ }
+    if (avatarCache.has(key)) return avatarCache.get(key);
+    avatarCache.set(key, null);
+    fetch(`/api/avatar/${encodeURIComponent(key)}`)
+      .then((r) => r.json())
+      .then((j) => {
+        if (j && j.avatar) {
+          avatarCache.set(key, j.avatar);
+          stage.bumpAvatars();
+        }
+      })
+      .catch(() => {});
+    return null;
+  }
+
+  const stage = new window.Cafe3DStage(canvas, { resolveAvatar });
+  window.hakawatiStage = stage; // للفحص والتشخيص فقط
   const socket = typeof window.io === 'function' ? window.io() : null;
 
   const liveBadge = $('liveBadge');
@@ -280,6 +305,7 @@
     mediaPreview.textContent = 'لم يتم اختيار ملف';
     videoControls.hidden = true;
     mediaApproveBtn.disabled = true;
+    $('mediaEnvBtn').disabled = true;
   }
 
   function updateVideoButtons() {
@@ -306,6 +332,7 @@
       img.src = previewUrl;
       img.alt = 'معاينة';
       mediaPreview.appendChild(img);
+      $('mediaEnvBtn').disabled = false;
     } else {
       const v = document.createElement('video');
       v.src = previewUrl;
@@ -377,6 +404,22 @@
     resetPreview();
     mediaFileInput.value = '';
   });
+  // تحويل صورة محلية إلى بيئة ثلاثية الأبعاد (لوحة مقوّسة بعمق من سطوع الصورة)
+  $('mediaEnvBtn').addEventListener('click', async () => {
+    if (!previewUrl || previewKind !== 'image') return;
+    $('mediaEnvStatus').textContent = 'جارٍ التحويل...';
+    try {
+      await stage.setPhotoEnvironment(previewUrl);
+      $('mediaEnvStatus').textContent = 'تم: دوّر الكاميرا لترى العمق';
+      mediaModal.classList.remove('open');
+    } catch (err) {
+      $('mediaEnvStatus').textContent = err.message || 'تعذر التحويل';
+    }
+  });
+  $('mediaEnvClearBtn').addEventListener('click', () => {
+    stage.clearPhotoEnvironment();
+    $('mediaEnvStatus').textContent = 'أُزيلت البيئة 3D';
+  });
   $('mediaOpenBtn').addEventListener('click', () => mediaModal.classList.add('open'));
   $('mediaCloseBtn').addEventListener('click', () => mediaModal.classList.remove('open'));
 
@@ -440,6 +483,39 @@
       reactionLayer.appendChild(img);
       setTimeout(() => img.remove(), 2400);
     });
+  });
+
+  // ===== الكاميرا (تكبير / تصغير / إعادة ضبط) =====
+  $('camZoomInBtn').addEventListener('click', () => stage.zoomIn());
+  $('camZoomOutBtn').addEventListener('click', () => stage.zoomOut());
+  $('camResetBtn').addEventListener('click', () => stage.resetCamera());
+
+  // ===== مكتبة أصوات الخلفية (Web Audio) =====
+  const ambience = new window.HakawatiAmbience.Ambience();
+  const soundModal = $('soundModal');
+  $('soundOpenBtn').addEventListener('click', () => soundModal.classList.add('open'));
+  $('soundCloseBtn').addEventListener('click', () => soundModal.classList.remove('open'));
+  $('soundPlayBtn').addEventListener('click', () => {
+    ambience.setVolume($('soundVolume').value);
+    ambience.setLoop($('soundLoop').checked);
+    const ok = ambience.play($('soundSelect').value);
+    $('soundStatus').textContent = ok ? 'يعمل الآن' : 'المتصفح لا يدعم Web Audio';
+  });
+  $('soundStopBtn').addEventListener('click', () => {
+    ambience.stop();
+    $('soundStatus').textContent = 'متوقف';
+  });
+  $('soundVolume').addEventListener('input', (e) => ambience.setVolume(e.target.value));
+  $('soundLoop').addEventListener('change', (e) => ambience.setLoop(e.target.checked));
+
+  // ===== تصميم شخصيتي =====
+  window.HakawatiAvatar.initDesigner({
+    getUsername: () => $('chatUser').value.trim(),
+    getWing: () => currentWing,
+    onSaved: (name, cfg) => {
+      avatarCache.set(normName(name), cfg);
+      stage.bumpAvatars();
+    }
   });
 
   // ===== الإدارة والمصادقة =====
