@@ -112,11 +112,19 @@
       this.hasThree = typeof global.THREE !== 'undefined';
       this.running = true;
 
+      this.failed = false;
       if (this.hasThree) {
-        this.initThree();
-      } else {
-        this.init2DFallback();
+        try {
+          this.initThree();
+        } catch (err) {
+          // فشل WebGL أو أي خطأ في بناء المشهد: لا نوقف بقية التطبيق
+          this.failed = true;
+          this.hasThree = false;
+          this.renderer = null;
+          if (global.console) console.warn('3D disabled:', err && err.message);
+        }
       }
+      if (!this.hasThree) this.init2DFallback();
       document.addEventListener('visibilitychange', () => {
         this.running = !document.hidden;
         if (this.running) this.animate();
@@ -581,13 +589,60 @@
         fig.position.set(seats[i].x, 0, seats[i].z);
         fig.rotation.y = seats[i].rot;
         holder.add(fig);
+        const badge = this.nameBadge(p.username);
+        const topY = 1.95 * ((cfg && cfg.height) || 1) + 0.45;
+        badge.position.set(seats[i].x, topY, seats[i].z);
+        holder.add(badge);
       });
     }
 
+    // شارة اسم شفافة فوق الرأس: دائرة ملف شخصي + اسم المستخدم
+    nameBadge(username) {
+      const THREE = global.THREE;
+      if (!this.badgeCache) this.badgeCache = new Map();
+      const name = String(username || '').slice(0, 18);
+      let mat = this.badgeCache.get(name);
+      if (!mat) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 64;
+        const g = c.getContext('2d');
+        g.font = 'bold 26px sans-serif';
+        const tw = Math.min(180, g.measureText(name).width);
+        const w = tw + 68;
+        const x0 = (256 - w) / 2;
+        g.fillStyle = 'rgba(30,20,12,0.62)';
+        g.strokeStyle = 'rgba(242,201,125,0.8)';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(x0 + 32, 32, 28, Math.PI / 2, Math.PI * 1.5);
+        g.arc(x0 + w - 32, 32, 28, Math.PI * 1.5, Math.PI / 2);
+        g.closePath();
+        g.fill();
+        g.stroke();
+        g.fillStyle = '#d4a353';
+        g.beginPath();
+        g.arc(x0 + 32, 32, 20, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#2a1a0e';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(name.charAt(0).toUpperCase(), x0 + 32, 33);
+        g.fillStyle = '#fff4de';
+        g.textAlign = 'left';
+        g.fillText(name, x0 + 60, 33, 180);
+        const tex = new THREE.CanvasTexture(c);
+        mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+        this.badgeCache.set(name, mat);
+      }
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(1.9, 0.475, 1);
+      return sp;
+    }
+
     resize() {
-      const rect = this.canvas.parentElement.getBoundingClientRect();
-      const w = Math.max(320, Math.floor(rect.width));
-      const h = Math.max(200, Math.floor(rect.height));
+      const w = Math.max(320, Math.floor(window.innerWidth));
+      const h = Math.max(200, Math.floor(window.innerHeight));
       if (this.hasThree && this.renderer) {
         this.camera.aspect = w / h;
         this.camera.updateProjectionMatrix();
@@ -628,7 +683,7 @@
         this.ctx.fillStyle = '#d4a353';
         this.ctx.font = 'bold 20px sans-serif';
         this.ctx.textAlign = 'center';
-        this.ctx.fillText('مقهى الحكواتي 1920 — العرض المباشر', width / 2, height / 2);
+        this.ctx.fillText('تعذر تشغيل العرض ثلاثي الأبعاد على هذا المتصفح', width / 2, height / 2);
       }
     }
   }
