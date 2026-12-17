@@ -107,4 +107,17 @@ test('S9. Avatar designer, ambience library and photo-to-3D present', () => {
   assert.ok(/setPhotoEnvironment\(/.test(cafe) && /loadGLB\(/.test(cafe));
 });
 
+test('S10. Collapsed UI: panels hidden by default, init is crash-resilient (WebGL failure must not stop app.js)', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+  const c3d = fs.readFileSync(path.join(ROOT, 'public', 'cafe3d.js'), 'utf8');
+  assert.ok(/\.overlay\s*\{[^}]*display:\s*none/.test(css), 'overlays hidden by default');
+  assert.ok(/\.drawer\s*\{[^}]*visibility:\s*hidden/.test(css), 'gifts drawer hidden by default');
+  ['giftsToggle', 'chatToggle', 'giftsCloseBtn', 'chatCloseBtn', 'seatsCloseBtn', 'avatarCloseBtn'].forEach((id) => assert.ok(html.includes(`id="${id}"`), id));
+  assert.ok(/try\s*\{\s*this\.initThree\(\)/.test(c3d), 'initThree guarded');
+  assert.ok(app.includes("safe('stage'"), 'stage creation guarded');
+  assert.ok(html.includes('nameBadge') === false && c3d.includes('nameBadge'), 'name badges in 3D');
+});
+
 console.log(`\nALL ${passed} STATIC TESTS PASSED.`);
