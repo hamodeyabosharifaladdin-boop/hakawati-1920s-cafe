@@ -89,4 +89,22 @@ test('S7. Media support is local-only (Object URL, no upload)', () => {
   assert.ok(!/fetch\(/.test(mediaPart), 'media section must not call fetch');
 });
 
+test('S8. Camera: orbit/zoom/reset exist with floor limit; no automatic camera motion or auto tab switching', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'public', 'cafe3d.js'), 'utf8');
+  assert.ok(/class OrbitRig/.test(src) && /maxPhi:\s*1\.45/.test(src));
+  assert.ok(/zoomIn\(\)/.test(src) && /zoomOut\(\)/.test(src) && /resetCamera\(\)/.test(src));
+  assert.ok(!/camera\.position\.x\s*=\s*Math\.sin/.test(src), 'no automatic camera sweep');
+  assert.ok(!/autoRotate/.test(src));
+  const app = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+  assert.ok(!/setInterval\(/.test(app), 'no timers that could switch tabs');
+});
+
+test('S9. Avatar designer, ambience library and photo-to-3D present', () => {
+  ['avatar.js', 'ambience.js'].forEach((f) => assert.ok(fs.existsSync(path.join(ROOT, 'public', f))));
+  const amb = fs.readFileSync(path.join(ROOT, 'public', 'ambience.js'), 'utf8');
+  ['murmur', 'fountain', 'cups', 'oud', 'qanun'].forEach((k) => assert.ok(amb.includes(k)));
+  const cafe = fs.readFileSync(path.join(ROOT, 'public', 'cafe3d.js'), 'utf8');
+  assert.ok(/setPhotoEnvironment\(/.test(cafe) && /loadGLB\(/.test(cafe));
+});
+
 console.log(`\nALL ${passed} STATIC TESTS PASSED.`);
