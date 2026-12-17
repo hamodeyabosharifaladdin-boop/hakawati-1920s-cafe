@@ -9,227 +9,255 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand">
-        <img class="stk" src="/assets/stickers/ui/10_story_book.png" alt="" />
-        <span class="brand-title">مقهى الحكواتي 1920</span>
-        <span id="liveBadge" class="badge offline"><img class="stk sm" src="/assets/stickers/ui/03_live_signal.png" alt="" /><span class="txt">غير متصل</span></span>
-        <span id="queueBadge" class="badge"><img class="stk sm" src="/assets/stickers/ui/04_queue_ticket.png" alt="" /><span class="txt">النشطون: 0/25 | الانتظار: 0/75</span></span>
-        <span id="storyBadge" class="badge"><img class="stk sm" src="/assets/stickers/ui/10_story_book.png" alt="" /><span class="txt">الحكاية #1 | الانسحاب: 0/5</span></span>
-      </div>
-      <div class="topbar-controls">
-        <label class="ctl" title="البيئة التراثية">
-          <img class="stk sm" src="/assets/stickers/ui/01_settings_gear.png" alt="" />
-          <select id="envSelect">
-            <option value="damascus">الدمشقي</option>
-            <option value="aleppo">الحلبي</option>
-            <option value="egypt">المصري</option>
-            <option value="saudi">السعودي</option>
-            <option value="iraq">العراقي</option>
-            <option value="lebanon">اللبناني</option>
-            <option value="palestine">الفلسطيني</option>
-          </select>
-        </label>
-        <label class="ctl" title="جودة الرسوميات (آيباد 9)">
-          <img class="stk sm" src="/assets/stickers/ui/07_quality_3d.png" alt="" />
-          <select id="qualitySelect">
-            <option value="weak">أداء خفيف</option>
-            <option value="medium" selected>متوازن</option>
-            <option value="strong">أعلى (DPR 1.25)</option>
-          </select>
-        </label>
-        <label class="badge ctl" style="cursor:pointer;">
-          <img class="stk sm" src="/assets/stickers/ui/08_ambient_sound.png" alt="" />
-          صوت المقهى المكرر
-          <input id="ambientFileInput" type="file" accept="audio/*" style="display:none;" />
-        </label>
-        <button id="ambientToggleBtn" type="button">تشغيل الصوت</button>
-        <button id="mediaOpenBtn" type="button" class="ctl"><img class="stk sm" src="/assets/stickers/ui/09_media_upload.png" alt="" />وسائط</button>
-        <button id="adminOpenBtn" type="button" class="primary ctl"><img class="stk sm" src="/assets/stickers/ui/02_admin_lock.png" alt="" />الإدارة</button>
-      </div>
-    </header>
-
-    <main class="main-grid">
-      <!-- اليمين (في RTL): كتالوج الـ 38 هدية مقسماً إلى 3 أقسام -->
-      <section class="panel">
-        <div class="panel-header">
-          <span class="ctl"><img class="stk sm" src="/assets/stickers/interactive/21_gift_box.png" alt="" />كتالوج الهدايا (38 هدية)</span>
-          <span id="upgradeBadge" class="badge">تطوير: 0%</span>
-        </div>
-        <div class="tabs">
-          <button class="tab-btn active" data-cat="base">الأساسية (6)</button>
-          <button class="tab-btn" data-cat="trending">الرائجة (16)</button>
-          <button class="tab-btn" data-cat="custom">المخصصة (16)</button>
-        </div>
-        <div id="giftsList" class="scroll-area"></div>
-      </section>
-
-      <!-- الوسط: مسرح مقهى الحكواتي ثلاثي الأبعاد -->
-      <section class="stage-wrap">
-        <canvas id="cafeCanvas"></canvas>
-        <div id="mediaStage" class="media-stage" hidden></div>
-        <div id="reactionLayer" class="reaction-layer" aria-hidden="true"></div>
-        <div class="stage-hud-top">
-          <div class="wing-switch">
-            <button id="wingMenBtn" class="tab-btn active ctl" type="button"><img class="stk sm" src="/assets/stickers/ui/05_mens_cafe.png" alt="" /><span class="txt">مقهى الرجال (25)</span></button>
-            <button id="wingWomenBtn" class="tab-btn ctl" type="button"><img class="stk sm" src="/assets/stickers/ui/06_womens_courtyard.png" alt="" /><span class="txt">أرض الديار للنساء (25)</span></button>
-          </div>
-          <span id="hakawatiBadge" class="badge ctl"><img class="stk sm" src="/assets/stickers/interactive/27_qanun_music.png" alt="" /><span class="txt">الحكواتي: أبو سليم</span></span>
-        </div>
-        <div class="stage-tools">
-          <button id="camZoomInBtn" type="button" title="تكبير">+</button>
-          <button id="camZoomOutBtn" type="button" title="تصغير">-</button>
-          <button id="camResetBtn" type="button" title="إعادة ضبط الكاميرا">إعادة</button>
-          <button id="avatarOpenBtn" type="button" class="ctl"><img class="stk sm" src="/assets/stickers/ui/05_mens_cafe.png" alt="" />شخصيتي</button>
-          <button id="soundOpenBtn" type="button" class="ctl"><img class="stk sm" src="/assets/stickers/ui/08_ambient_sound.png" alt="" />الأصوات</button>
-        </div>
-        <div id="effectChips" class="effect-chips">
-          <span id="chipBakhoor" class="badge ctl" hidden><img class="stk sm" src="/assets/stickers/interactive/22_bakhoor_incense.png" alt="" />بخور</span>
-          <span id="chipFountain" class="badge ctl" hidden><img class="stk sm" src="/assets/stickers/interactive/23_fountain.png" alt="" />نافورة</span>
-          <span id="chipStarry" class="badge ctl" hidden><img class="stk sm" src="/assets/stickers/interactive/24_starry_sky.png" alt="" />ليلة السمر</span>
-        </div>
-        <div class="stage-hud-bottom">
-          <span id="drinksSummary">المشروبات السبعة متوفرة | البيئة: الدمشقي</span>
-          <span id="aradahBanner" class="ctl" style="color:var(--gold-bright);"><img class="stk sm" src="/assets/stickers/interactive/26_aradah_drum.png" alt="" /><span class="txt">الافتتاح المجدول: 23:15</span></span>
-        </div>
-      </section>
-
-      <!-- اليسار (في RTL): الداعمون + السجل المباشر + الدردشة الآمنة -->
-      <section class="panel">
-        <div class="panel-header">
-          <span class="ctl"><img class="stk sm" src="/assets/stickers/interactive/30_leaderboard_crown.png" alt="" />أفضل الداعمين</span>
-          <span id="coinsBadge" class="badge">0 عملة</span>
-        </div>
-        <div id="supportersList" style="padding:6px 8px; border-bottom:1px solid var(--border);"></div>
-        <div class="panel-header sub">
-          <span class="ctl"><img class="stk sm" src="/assets/stickers/interactive/25_pigeon_letter.png" alt="" />السجل المباشر</span>
-          <span class="ctl muted"><img class="stk sm" src="/assets/stickers/chat/13_encrypted_shield.png" alt="" />دردشة مفلترة</span>
-        </div>
-        <div id="feedList" class="scroll-area"></div>
-        <div id="reactionBar" class="reaction-bar"></div>
-        <form id="chatForm" class="chat-box">
-          <img class="stk" src="/assets/stickers/chat/11_text_chat.png" alt="" />
-          <input id="chatUser" type="text" placeholder="الاسم" maxlength="30" />
-          <input id="chatText" type="text" maxlength="240" placeholder="رسالة آمنة أو @اسم للانسحاب" />
-          <button id="mentionBtn" type="button" class="icon-btn" title="إدراج @"><img class="stk" src="/assets/stickers/chat/14_mention_at.png" alt="@" /></button>
-          <button id="micBtn" type="button" class="icon-btn" title="إملاء صوتي" hidden><img class="stk" src="/assets/stickers/chat/12_voice_mic.png" alt="ميكروفون" /></button>
-          <button type="submit" class="primary">إرسال</button>
-        </form>
-      </section>
-    </main>
+  <!-- مساحة اللعبة مكشوفة بالكامل -->
+  <div class="stage-wrap">
+    <canvas id="cafeCanvas"></canvas>
+    <div id="mediaStage" class="media-stage" hidden></div>
+    <div id="reactionLayer" class="reaction-layer" aria-hidden="true"></div>
   </div>
 
-  <!-- نافذة الوسائط المحلية (بدون رفع لأي خادم) -->
-  <div id="mediaModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-head">
-        <strong class="ctl"><img class="stk" src="/assets/stickers/ui/09_media_upload.png" alt="" />وسائط من جهازك (محلياً)</strong>
-        <button id="mediaCloseBtn" type="button">إغلاق</button>
+  <!-- الشارة الحية (أعلى اليسار) -->
+  <div class="hud-live">
+    <span id="liveBadge" class="badge offline"><img class="stk sm" src="/assets/stickers/ui/03_live_signal.png" alt="" /><span class="txt">غير متصل</span></span>
+    <span id="countBadge" class="badge"><img class="stk sm" src="/assets/stickers/ui/04_queue_ticket.png" alt="" /><span class="txt">0</span></span>
+  </div>
+
+  <!-- الشريط العلوي الرفيع -->
+  <nav class="hud-bar" aria-label="أدوات المقهى">
+    <button id="settingsOpenBtn" type="button" class="hb"><img class="stk" src="/assets/stickers/ui/01_settings_gear.png" alt="" /><span>الإعدادات</span></button>
+    <div class="wing-switch">
+      <button id="wingMenBtn" type="button" class="seg active"><span class="txt">الرجال</span></button>
+      <button id="wingWomenBtn" type="button" class="seg"><span class="txt">النساء</span></button>
+    </div>
+    <span class="sep"></span>
+    <button id="camZoomOutBtn" type="button" class="hb"><b class="glyph">-</b><span>تصغير</span></button>
+    <button id="camZoomInBtn" type="button" class="hb"><b class="glyph">+</b><span>تكبير</span></button>
+    <button id="camResetBtn" type="button" class="hb"><img class="stk" src="/assets/stickers/ui/07_quality_3d.png" alt="" /><span>إعادة</span></button>
+    <span class="sep"></span>
+    <button id="seatsOpenBtn" type="button" class="hb"><img class="stk" src="/assets/stickers/ui/05_mens_cafe.png" alt="" /><span>المقاعد</span></button>
+    <button id="avatarOpenBtn" type="button" class="hb"><img class="stk" src="/assets/stickers/interactive/28_mansaf_feast.png" alt="" /><span>شخصيتي</span></button>
+    <button id="soundOpenBtn" type="button" class="hb"><img class="stk" src="/assets/stickers/ui/08_ambient_sound.png" alt="" /><span>الأصوات</span></button>
+    <button id="mediaOpenBtn" type="button" class="hb"><img class="stk" src="/assets/stickers/ui/09_media_upload.png" alt="" /><span>الوسائط</span></button>
+    <span class="sep"></span>
+    <button id="adminOpenBtn" type="button" class="hb"><img class="stk" src="/assets/stickers/ui/02_admin_lock.png" alt="" /><span>الإدارة</span></button>
+  </nav>
+
+  <!-- زر الهدايا المطوي (يمين) -->
+  <button id="giftsToggle" type="button" class="edge-btn"><img class="stk" src="/assets/stickers/interactive/21_gift_box.png" alt="" /><span>الهدايا</span></button>
+
+  <!-- زر الدردشة والمايك المطوي (أسفل اليسار) -->
+  <button id="chatToggle" type="button" class="chat-fab" title="الدردشة والمايك">
+    <img class="stk" src="/assets/stickers/chat/11_text_chat.png" alt="" />
+    <img class="stk" src="/assets/stickers/chat/12_voice_mic.png" alt="" />
+  </button>
+
+  <!-- درج الهدايا (38 هدية) -->
+  <aside id="giftsDrawer" class="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <strong class="ctl"><img class="stk" src="/assets/stickers/interactive/21_gift_box.png" alt="" />الهدايا (38)</strong>
+      <button id="giftsCloseBtn" type="button" class="close-btn">إغلاق</button>
+    </div>
+    <div class="drawer-sub">
+      <span id="upgradeBadge" class="badge">تطوير: 0%</span>
+      <span id="coinsBadge" class="badge">0 عملة</span>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-cat="base">الأساسية (6)</button>
+      <button class="tab-btn" data-cat="trending">الرائجة (16)</button>
+      <button class="tab-btn" data-cat="custom">المخصصة (16)</button>
+    </div>
+    <div id="giftsList" class="scroll-area"></div>
+    <div class="drawer-sub"><span class="ctl"><img class="stk sm" src="/assets/stickers/interactive/30_leaderboard_crown.png" alt="" />أفضل الداعمين</span></div>
+    <div id="supportersList" class="supporters"></div>
+  </aside>
+
+  <!-- لوحة الدردشة والوسائط والأصوات -->
+  <div id="chatPanel" class="overlay">
+    <div class="sheet">
+      <div class="sheet-head">
+        <strong class="ctl"><img class="stk" src="/assets/stickers/ui/10_story_book.png" alt="" />مقهى الحكواتي 1920</strong>
+        <button id="chatCloseBtn" type="button" class="close-btn">إغلاق</button>
       </div>
-      <div class="field">
-        <label>صور (PNG, JPG, JPEG, WEBP) • GIF • فيديو (MP4, WEBM)</label>
-        <input id="mediaFileInput" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.mp4,.webm,image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" />
-        <small class="muted">تُعرض الملفات من ذاكرة المتصفح فقط عبر Object URL ولا تُرسل إلى أي خادم.</small>
-      </div>
-      <div id="mediaPreview" class="media-preview">لم يتم اختيار ملف</div>
-      <div id="videoControls" class="video-controls" hidden>
-        <button id="vidPlayBtn" type="button">تشغيل / إيقاف</button>
-        <button id="vidMuteBtn" type="button">كتم</button>
-        <button id="vidLoopBtn" type="button">تكرار: لا</button>
-      </div>
-      <div class="row">
-        <button id="mediaEnvBtn" type="button" disabled style="flex:1;">تحويل الصورة إلى بيئة 3D</button>
-        <button id="mediaEnvClearBtn" type="button" style="flex:1;">إزالة البيئة 3D</button>
-      </div>
-      <small id="mediaEnvStatus" class="muted"></small>
-      <div class="row">
-        <button id="mediaApproveBtn" type="button" class="primary" disabled style="flex:1;">اعتماد وعرض على المسرح</button>
-        <button id="mediaClearBtn" type="button" style="flex:1;">إزالة من المسرح</button>
+      <div class="sheet-cols">
+        <section class="col">
+          <h3 class="ctl"><img class="stk" src="/assets/stickers/chat/11_text_chat.png" alt="" />الدردشة والمايك والتفاعلات</h3>
+          <span class="shield ctl"><img class="stk sm" src="/assets/stickers/chat/13_encrypted_shield.png" alt="" />دردشة مشفرة ومفلترة</span>
+          <div id="feedList" class="scroll-area feed"></div>
+          <div id="reactionBar" class="reaction-bar"></div>
+          <form id="chatForm" class="chat-box">
+            <input id="chatUser" type="text" placeholder="الاسم" maxlength="30" />
+            <input id="chatText" type="text" maxlength="240" placeholder="رسالة آمنة أو @اسم للانسحاب" />
+            <button id="mentionBtn" type="button" class="icon-btn" title="إدراج @ للانسحاب"><img class="stk" src="/assets/stickers/chat/14_mention_at.png" alt="@" /></button>
+            <button id="micBtn" type="button" class="icon-btn" title="إملاء صوتي" hidden><img class="stk" src="/assets/stickers/chat/12_voice_mic.png" alt="ميكروفون" /></button>
+            <button type="submit" class="primary">إرسال</button>
+          </form>
+        </section>
+        <section class="col">
+          <h3 class="ctl"><img class="stk" src="/assets/stickers/ui/09_media_upload.png" alt="" />الوسائط المحلية والصوت المحيطي</h3>
+          <div id="mediaPreview" class="media-preview">لم يتم اختيار ملف</div>
+          <div class="field">
+            <label>رفع من جهازك: PNG, JPG, WEBP, GIF, MP4, WEBM</label>
+            <input id="mediaFileInput" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.mp4,.webm,image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" />
+            <small class="muted">تُعرض الملفات من ذاكرة المتصفح فقط ولا تُرسل إلى أي خادم.</small>
+          </div>
+          <div id="videoControls" class="video-controls" hidden>
+            <button id="vidPlayBtn" type="button">تشغيل / إيقاف</button>
+            <button id="vidMuteBtn" type="button">كتم</button>
+            <button id="vidLoopBtn" type="button">تكرار: لا</button>
+          </div>
+          <div class="row">
+            <button id="mediaEnvBtn" type="button" disabled>تحويل الصورة إلى بيئة 3D</button>
+            <button id="mediaEnvClearBtn" type="button">إزالة البيئة 3D</button>
+          </div>
+          <small id="mediaEnvStatus" class="muted"></small>
+          <div class="row">
+            <button id="mediaApproveBtn" type="button" class="primary" disabled>عرض على المسرح</button>
+            <button id="mediaClearBtn" type="button">إزالة من المسرح</button>
+          </div>
+          <h4 id="soundSection" class="ctl"><img class="stk sm" src="/assets/stickers/ui/08_ambient_sound.png" alt="" />أصوات المقهى الخلفية</h4>
+          <div class="row">
+            <select id="soundSelect">
+              <option value="murmur">همس المقهى العتيق</option>
+              <option value="fountain">خرير البحرة</option>
+              <option value="cups">رنة فناجين الشاي</option>
+              <option value="oud">نغم عود هادئ</option>
+              <option value="qanun">نغم قانون هادئ</option>
+            </select>
+            <button id="soundPlayBtn" type="button" class="primary">تشغيل</button>
+            <button id="soundStopBtn" type="button">إيقاف</button>
+          </div>
+          <div class="row">
+            <label class="ctl grow">مستوى الصوت <input id="soundVolume" type="range" min="0" max="1" step="0.05" value="0.5" /></label>
+            <label class="ctl"><input id="soundLoop" type="checkbox" checked />تكرار</label>
+          </div>
+          <small id="soundStatus" class="muted"></small>
+          <div class="row">
+            <label class="badge ctl" style="cursor:pointer;">رفع ملف صوتي
+              <input id="ambientFileInput" type="file" accept="audio/*" style="display:none;" />
+            </label>
+            <button id="ambientToggleBtn" type="button">تشغيل الملف</button>
+          </div>
+        </section>
       </div>
     </div>
   </div>
 
-  <!-- مكتبة أصوات الخلفية (Web Audio) -->
-  <div id="soundModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-head">
-        <strong class="ctl"><img class="stk" src="/assets/stickers/ui/08_ambient_sound.png" alt="" />أصوات الخلفية</strong>
-        <button id="soundCloseBtn" type="button">إغلاق</button>
+  <!-- شاشة المقاعد والأدوار بالدوائر -->
+  <div id="seatsModal" class="overlay">
+    <div class="sheet seats-sheet">
+      <div class="sheet-head">
+        <strong id="seatsTitle" class="ctl"><img class="stk" src="/assets/stickers/ui/05_mens_cafe.png" alt="" />المقاعد والأدوار</strong>
+        <span id="seatsCount" class="badge">0 / 25</span>
+        <button id="seatsCloseBtn" type="button" class="close-btn">إغلاق</button>
+      </div>
+      <div class="seats-info">
+        <span id="queueBadge" class="badge"><img class="stk sm" src="/assets/stickers/ui/04_queue_ticket.png" alt="" /><span class="txt">النشطون: 0/25 | الانتظار: 0/75</span></span>
+        <span id="storyBadge" class="badge"><img class="stk sm" src="/assets/stickers/ui/10_story_book.png" alt="" /><span class="txt">الحكاية #1 | الانسحاب: 0/5</span></span>
+        <span id="hakawatiBadge" class="badge"><img class="stk sm" src="/assets/stickers/interactive/27_qanun_music.png" alt="" /><span class="txt">الحكواتي: أبو سليم</span></span>
+        <span id="aradahBanner" class="badge"><img class="stk sm" src="/assets/stickers/interactive/26_aradah_drum.png" alt="" /><span class="txt">الافتتاح المجدول: 23:15</span></span>
+        <span id="chipBakhoor" class="badge" hidden><img class="stk sm" src="/assets/stickers/interactive/22_bakhoor_incense.png" alt="" />بخور</span>
+        <span id="chipFountain" class="badge" hidden><img class="stk sm" src="/assets/stickers/interactive/23_fountain.png" alt="" />نافورة</span>
+        <span id="chipStarry" class="badge" hidden><img class="stk sm" src="/assets/stickers/interactive/24_starry_sky.png" alt="" />ليلة السمر</span>
+      </div>
+      <div id="seatsBody" class="seats-body"></div>
+      <div id="drinksSummary" class="muted center">المشروبات السبعة متوفرة</div>
+      <div class="seats-actions">
+        <button id="seatJoinBtn" type="button" class="primary">انضمام لمقعد عشوائي</button>
+        <button id="seatConfirmBtn" type="button">تأكيد الدور</button>
+        <span id="seatsLeft" class="badge">25 مقعداً متاحاً</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- الإعدادات -->
+  <div id="settingsModal" class="overlay">
+    <div class="sheet small">
+      <div class="sheet-head">
+        <strong class="ctl"><img class="stk" src="/assets/stickers/ui/01_settings_gear.png" alt="" />الإعدادات</strong>
+        <button id="settingsCloseBtn" type="button" class="close-btn">إغلاق</button>
       </div>
       <div class="field">
-        <label>اختر الصوت</label>
-        <select id="soundSelect">
-          <option value="murmur">همس المقهى العتيق</option>
-          <option value="fountain">خرير البحرة</option>
-          <option value="cups">رنة فناجين الشاي</option>
-          <option value="oud">نغم عود هادئ</option>
-          <option value="qanun">نغم قانون هادئ</option>
+        <label>البيئة التراثية (للإدارة)</label>
+        <select id="envSelect">
+          <option value="damascus">الدمشقي</option>
+          <option value="aleppo">الحلبي</option>
+          <option value="egypt">المصري</option>
+          <option value="saudi">السعودي</option>
+          <option value="iraq">العراقي</option>
+          <option value="lebanon">اللبناني</option>
+          <option value="palestine">الفلسطيني</option>
         </select>
       </div>
       <div class="field">
-        <label>مستوى الصوت</label>
-        <input id="soundVolume" type="range" min="0" max="1" step="0.05" value="0.5" />
+        <label>جودة الرسوميات (آيباد 9)</label>
+        <select id="qualitySelect">
+          <option value="weak">أداء خفيف</option>
+          <option value="medium" selected>متوازن</option>
+          <option value="strong">أعلى (DPR 1.25)</option>
+        </select>
       </div>
-      <label class="ctl"><input id="soundLoop" type="checkbox" checked />تكرار متواصل</label>
-      <div class="row">
-        <button id="soundPlayBtn" type="button" class="primary" style="flex:1;">تشغيل</button>
-        <button id="soundStopBtn" type="button" style="flex:1;">إيقاف</button>
-      </div>
-      <small id="soundStatus" class="muted"></small>
     </div>
   </div>
 
-  <!-- تصميم شخصيتي -->
-  <div id="avatarModal" class="modal-backdrop">
-    <div class="modal avatar-modal">
-      <div class="modal-head">
-        <strong class="ctl"><img class="stk" src="/assets/stickers/ui/05_mens_cafe.png" alt="" />تصميم شخصيتي</strong>
-        <button id="avatarCloseBtn" type="button">إغلاق</button>
+  <!-- مصمم الشخصيات -->
+  <div id="avatarModal" class="overlay">
+    <div class="sheet designer">
+      <div class="sheet-head">
+        <strong class="ctl"><img class="stk" src="/assets/stickers/interactive/28_mansaf_feast.png" alt="" />تصميم شخصيتي</strong>
+        <button id="avatarCloseBtn" type="button" class="close-btn">إغلاق</button>
       </div>
       <div class="avatar-grid">
-        <canvas id="avPreview" width="220" height="260"></canvas>
-        <div class="avatar-form">
-          <div class="field"><label>الاسم (يربط التصميم بحسابك)</label><input id="avName" type="text" maxlength="30" /></div>
-          <div class="row">
-            <div class="field" style="flex:1;"><label>القسم</label>
-              <select id="avSection"><option value="men">مقهى الرجال</option><option value="women">أرض الديار للنساء</option></select></div>
-            <div class="field" style="flex:1;"><label>العمر</label>
-              <select id="avAge"><option value="young">شاب</option><option value="adult" selected>كهل</option><option value="elder">شيخ</option></select></div>
+        <div class="av-stage">
+          <canvas id="avPreview" width="220" height="260"></canvas>
+          <label class="av-rot">تدوير 360 درجة<input id="avRotate" type="range" min="-180" max="180" step="5" value="0" /></label>
+        </div>
+        <div class="av-side">
+          <div class="av-tabs">
+            <button type="button" class="av-tab active" data-pane="paneLook">المظهر</button>
+            <button type="button" class="av-tab" data-pane="paneOutfit">الملابس</button>
+            <button type="button" class="av-tab" data-pane="paneAcc">الإكسسوارات</button>
+            <button type="button" class="av-tab" data-pane="paneTraits">الملامح</button>
           </div>
-          <div class="row">
-            <div class="field" style="flex:1;"><label>الطول</label><input id="avHeight" type="range" min="0.85" max="1.2" step="0.01" value="1" /></div>
-            <div class="field" style="flex:1;"><label>الحجم</label><input id="avBuild" type="range" min="0.8" max="1.3" step="0.01" value="1" /></div>
+          <div id="paneLook" class="av-pane active">
+            <h4>لون البشرة</h4><div id="skinSwatches" class="swatches"></div>
+            <select id="avSkin" hidden></select>
+            <h4>العمر</h4>
+            <select id="avAge"><option value="young">شاب</option><option value="adult" selected>كهل</option><option value="elder">شيخ</option></select>
+            <h4>الطول</h4><input id="avHeight" type="range" min="0.85" max="1.2" step="0.01" value="1" />
+            <h4>الحجم</h4><input id="avBuild" type="range" min="0.8" max="1.3" step="0.01" value="1" />
           </div>
-          <div class="row">
-            <div class="field" style="flex:1;"><label>لون البشرة</label><select id="avSkin"></select></div>
-            <div class="field" style="flex:1;"><label>لون الملابس</label><select id="avOutfitColor"></select></div>
+          <div id="paneOutfit" class="av-pane">
+            <h4>الملابس التراثية</h4><div id="outfitCards" class="cards"></div>
+            <select id="avOutfit" hidden></select>
+            <h4>لون الملابس</h4><div id="outfitSwatches" class="swatches"></div>
+            <select id="avOutfitColor" hidden></select>
           </div>
-          <div class="row">
-            <div class="field" style="flex:1;"><label>الملابس التراثية</label><select id="avOutfit"></select></div>
-            <div class="field" style="flex:1;"><label>غطاء الرأس</label><select id="avHeadwear"></select></div>
+          <div id="paneAcc" class="av-pane">
+            <h4>غطاء الرأس</h4><select id="avHeadwear"></select>
+            <label class="tg"><span>إظهار غطاء الرأس</span><input id="avHeadwearOn" type="checkbox" checked /></label>
+            <label class="tg"><span>الشارب</span><input id="avMustache" type="checkbox" /></label>
+            <label class="tg"><span>اللحية</span><input id="avBeard" type="checkbox" /></label>
+            <label class="tg"><span>النظارة</span><input id="avGlasses" type="checkbox" /></label>
           </div>
-          <div class="toggles">
-            <label><input id="avMustache" type="checkbox" />الشارب</label>
-            <label><input id="avBeard" type="checkbox" />اللحية</label>
-            <label><input id="avGlasses" type="checkbox" />النظارة</label>
-            <label><input id="avHeadwearOn" type="checkbox" checked />إظهار غطاء الرأس</label>
-            <label><input id="avFaceOn" type="checkbox" checked />الملامح الدقيقة</label>
+          <div id="paneTraits" class="av-pane">
+            <h4>الاسم (يربط التصميم بحسابك)</h4><input id="avName" type="text" maxlength="30" />
+            <h4>القسم</h4>
+            <select id="avSection"><option value="men">مقهى الرجال</option><option value="women">أرض الديار للنساء</option></select>
+            <label class="tg"><span>الملامح الدقيقة</span><input id="avFaceOn" type="checkbox" checked /></label>
           </div>
-          <div class="field"><label>تدوير المعاينة</label><input id="avRotate" type="range" min="-180" max="180" step="5" value="0" /></div>
-          <button id="avSaveBtn" type="button" class="primary">حفظ للأبد</button>
+          <button id="avSaveBtn" type="button" class="primary save-btn">حفظ للأبد</button>
           <small id="avStatus" class="muted"></small>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- نافذة الإدارة -->
-  <div id="adminModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-head">
-        <strong class="ctl"><img class="stk" src="/assets/stickers/chat/13_encrypted_shield.png" alt="" />لوحة تحكم الإدارة (آمنة ومشفرة)</strong>
-        <button id="adminCloseBtn" type="button">إغلاق</button>
+  <!-- الإدارة -->
+  <div id="adminModal" class="overlay">
+    <div class="sheet small">
+      <div class="sheet-head">
+        <strong class="ctl"><img class="stk" src="/assets/stickers/chat/13_encrypted_shield.png" alt="" />لوحة تحكم الإدارة</strong>
+        <button id="adminCloseBtn" type="button" class="close-btn">إغلاق</button>
       </div>
       <div id="adminLoginBox" class="field">
         <label class="ctl"><img class="stk sm" src="/assets/stickers/ui/02_admin_lock.png" alt="" />كلمة مرور الإدارة</label>
@@ -237,21 +265,12 @@
         <button id="adminLoginBtn" type="button" class="primary">دخول</button>
       </div>
       <div id="adminControlsBox" style="display:none; flex-direction:column; gap:8px;">
-        <div class="field">
-          <label class="ctl"><img class="stk sm" src="/assets/stickers/ui/01_settings_gear.png" alt="" />حساب TikTok للبث (بدون @)</label>
-          <input id="cfgTiktokInput" type="text" placeholder="username" />
-        </div>
-        <div class="field">
-          <label>وقت الافتتاح المجدول</label>
-          <input id="cfgOpeningInput" type="text" value="23:15" />
-        </div>
-        <div class="field">
-          <label>الحكواتي المختار (متابع متطوع)</label>
-          <input id="cfgHakawatiInput" type="text" />
-        </div>
-        <div style="display:flex; gap:6px;">
-          <button id="saveCfgBtn" type="button" class="primary" style="flex:1;">حفظ الإعدادات</button>
-          <button id="nextStoryBtn" type="button" class="ctl" style="flex:1;"><img class="stk sm" src="/assets/stickers/interactive/29_exit_door.png" alt="" />إنهاء الحكاية وتدوير الدور</button>
+        <div class="field"><label>حساب TikTok للبث (بدون @)</label><input id="cfgTiktokInput" type="text" placeholder="username" /></div>
+        <div class="field"><label>وقت الافتتاح المجدول</label><input id="cfgOpeningInput" type="text" value="23:15" /></div>
+        <div class="field"><label>الحكواتي المختار (متابع متطوع)</label><input id="cfgHakawatiInput" type="text" /></div>
+        <div class="row">
+          <button id="saveCfgBtn" type="button" class="primary">حفظ الإعدادات</button>
+          <button id="nextStoryBtn" type="button" class="ctl"><img class="stk sm" src="/assets/stickers/interactive/29_exit_door.png" alt="" />إنهاء الحكاية وتدوير الدور</button>
         </div>
       </div>
     </div>
